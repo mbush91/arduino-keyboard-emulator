@@ -1,0 +1,97 @@
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+#include "../firmware/repeater.h"
+
+static void test_mapping(void) {
+    Key k;
+    for (int c = 32; c <= 126; ++c) {
+        assert(map_ascii((char)c, &k));
+        assert(k.key != 0);
+        assert(k.modifier == 0 || k.modifier == 2);
+    }
+    assert(map_ascii('A', &k) && k.key == 4 && k.modifier == 2);
+    assert(map_ascii('z', &k) && k.key == 29 && k.modifier == 0);
+    assert(map_ascii('!', &k) && k.key == 30 && k.modifier == 2);
+    assert(map_ascii(')', &k) && k.key == 39 && k.modifier == 2);
+    assert(map_ascii('?', &k) && k.key == 56 && k.modifier == 2);
+    assert(map_ascii(92, &k) && k.key == 49 && k.modifier == 0);
+    assert(!map_ascii('\n', &k));
+    assert(!map_ascii((char)0xff, &k));
+}
+
+static void test_sequence(uint32_t start) {
+    Repeater r;
+    assert(repeater_init(&r, "Aa!", 1000, 200, start, 42));
+    const Key expected[] = {{2,4},{0,4},{2,30},{0,40}};
+    uint32_t last_press = 0, last_enter_release = start;
+    unsigned presses = 0, releases = 0;
+    for (uint32_t elapsed = 0; elapsed < 100000; ++elapsed) {
+        uint32_t now = start + elapsed;
+        if (!repeater_step(&r, now)) continue;
+        if (r.report.key) {
+            assert(presses == releases);
+            unsigned idx = presses % 4;
+            assert(r.report.key == expected[idx].key);
+            assert(r.report.modifier == expected[idx].modifier);
+            if (idx) {
+                assert(now - last_press >= 100 && now - last_press <= 200);
+            } else {
+                assert(now - last_enter_release >= 800);
+                assert(now - last_enter_release <= 1200);
+            }
+            last_press = now;
+            ++presses;
+        } else {
+            assert(presses == releases + 1);
+            assert(!r.report.modifier);
+            assert(now - last_press == KEY_HOLD_MS);
+            ++releases;
+            if (releases % 4 == 0) last_enter_release = now;
+        }
+    }
+    assert(presses > 100);
+}
+
+static void test_config(void) {
+    Repeater r;
+    char long_text[82];
+    memset(long_text, 'x', sizeof long_text);
+    long_text[81] = 0;
+    assert(!repeater_init(&r, long_text, 1000, 0, 0, 1));
+    assert(!repeater_step(&r, 10000));
+    long_text[80] = 0;
+    assert(repeater_init(&r, long_text, 1000, 0, 0, 1));
+    assert(!repeater_init(&r, "", 1000, 0, 0, 1));
+    assert(!repeater_init(&r, "a\n", 1000, 0, 0, 1));
+    assert(!repeater_init(&r, "a", 1000, 1000, 0, 1));
+    assert(repeater_init(&r, "a", 1000, 0, 0, 0));
+    assert(!repeater_step(&r, 999));
+    assert(repeater_step(&r, 1000) && r.report.key == 4);
+    assert(repeater_init(&r, "a", 1000, 0, 1001, 1));
+    assert(!r.report.key && !repeater_step(&r, 2000));
+    assert(repeater_step(&r, 2001) && r.report.key == 4);
+}
+
+static void test_jitter(void) {
+    Repeater r;
+    assert(repeater_init(&r, "x", 60000, 5000, 0, 123));
+    uint32_t low = 65000, high = 55000;
+    for (unsigned i = 0; i < 20000; ++i) {
+        uint32_t delay = cycle_delay(&r);
+        assert(delay >= 55000 && delay <= 65000);
+        if (delay < low) low = delay;
+        if (delay > high) high = delay;
+    }
+    assert(low < 55100 && high > 64900);
+}
+
+int main(void) {
+    test_mapping();
+    test_sequence(0);
+    test_sequence(UINT32_MAX - 500);
+    test_config();
+    test_jitter();
+    puts("All repeater tests passed");
+    return 0;
+}
