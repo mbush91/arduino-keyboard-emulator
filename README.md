@@ -1,7 +1,47 @@
 # Keyboard Repeater
 
-This is a simple arduino uno project which allow an Arduino Uno R3 to emulate a keyboard and continually type a string.
+Arduino Uno R3 firmware that enumerates as a USB keyboard and periodically types configurable text followed by Enter. No host application or external hardware is required on a genuine Uno R3 with an ATmega16U2 USB interface.
 
-## Overview
+## Configuration
 
-The user is able to set a string as a variable in the code. Once loaded the Arduino Uno R3 can be plugged into a computer. Every N seconds the ardunio will send out the keyboard keystrokes for the string followed by the enter button. The time between keystrokes is random between 100ms and 200ms. The time between entries is set by a variable in minutes and is also randomly adjusted each cycle by +/- X seconds.
+Edit [firmware/config.h](firmware/config.h) before building:
+
+- REPEAT_TEXT: printable ASCII, 1–80 characters; default "Hello from Arduino".
+- INTERVAL_MINUTES: base pause in whole minutes (1–1440); default 1.
+- JITTER_SECONDS: random adjustment in either direction, in seconds; default 5. Must be smaller than the base interval in seconds.
+
+The first entry starts after a randomized interval from USB configuration. Subsequent pauses begin after Enter is released. Each keystroke (including Enter) is separated by a randomly selected 100–200 ms, with a 15 ms key hold and explicit release. USB scheduling can lengthen actual delays. A USB reset, suspend or reconnect restarts the interval and clears the sequence. Randomness is pseudorandom, seeded from USB setup timing; not cryptographic.
+
+## Build (Ubuntu/Linux)
+
+    sudo apt-get install git make gcc gcc-avr avr-libc binutils-avr dfu-programmer
+    make test
+    make firmware
+
+The build fetches LUFA release LUFA-170418 and produces build/keyboard-repeater.hex. GitHub Actions also compiles and uploads that HEX as an artifact; the artifact uses the checked-in configuration.
+
+## Flash the Uno R3
+
+This project runs directly on the ATmega16U2 USB controller, not the ATmega328P sketch processor. Arduino IDE Keyboard.h is not supported on the stock Uno R3. Check the marking on the USB controller near the USB-B socket; CH340-based clones are not supported. Back up any custom USB firmware first. The main ATmega328P sketch is not changed, but normal USB serial and sketch uploads will be unavailable until the original USB firmware is restored.
+
+1. Connect the Uno to your own computer with USB. Open a blank text editor for testing.
+2. Enter DFU mode using the two RESET/GND pins of the **USB interface** ICSP header, as shown in [Arduino's DFU guide](https://support.arduino.cc/hc/en-us/articles/4410804625682-Set-the-Atmega16U2-8U2-chip-on-UNO-Rev3-or-earlier-and-Mega-boards-to-DFU-mode).
+3. Verify the DFU device with lsusb, then run:
+
+       sudo dfu-programmer atmega16u2 erase
+       sudo dfu-programmer atmega16u2 flash build/keyboard-repeater.hex
+       sudo dfu-programmer atmega16u2 reset
+
+4. Unplug and reconnect. Keep the blank editor focused during testing; the board sends input to the active application. Unplug to stop it.
+
+Use on computers you own or have permission to operate. Do not configure passwords, shell commands, or other sensitive/destructive text. Select a US keyboard layout and turn Caps Lock off; other layouts and lock states can change the characters. Avoid running other sketches that actively manipulate the USB interface. This firmware is for personal development and retains LUFA's development-only USB VID/PID; obtain an assigned identifier before distributing a product.
+
+## Restore normal Arduino USB serial
+
+Return the USB controller to DFU mode and follow [Arduino's official restore guide](https://support.arduino.cc/hc/en-us/articles/4408887452434-Flash-the-USB-to-serial-firmware-for-UNO-Rev3-and-earlier-and-Mega-boards). Use the official Arduino-usbserial-atmega16u2-Uno-Rev3.hex for the UNO R3, not the combined DFU/ISP image. Erase, flash that file, reset and reconnect. This restores normal sketch uploads without touching the ATmega328P.
+
+## Tests
+
+Host unit tests cover printable ASCII mapping, press/release sequencing, repeat timing, jitter, invalid configuration, and clock rollover. CI also builds the AVR firmware and checks the application flash budget. Hardware enumeration, actual key timing and DFU recovery must still be verified on a physical board.
+
+USB implementation uses the [LUFA keyboard demo descriptors and build system](https://github.com/abcminiuser/lufa/tree/LUFA-170418) (Dean Camera, 2017; license retained in the dependency).

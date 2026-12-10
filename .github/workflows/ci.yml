@@ -1,0 +1,24 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test-and-build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install AVR toolchain
+        run: sudo apt-get update && sudo apt-get install -y gcc-avr avr-libc binutils-avr
+      - name: Run host unit tests
+        run: make test
+      - name: Build Uno R3 USB firmware
+        run: make firmware
+      - uses: actions/upload-artifact@v4
+        with:
+          name: keyboard-repeater-atmega16u2
+          path: build/keyboard-repeater.hex
+          if-no-files-found: error
