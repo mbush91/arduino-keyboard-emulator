@@ -99,8 +99,8 @@ static void test_fixed_startup(void) {
         for (uint32_t seed = 0; seed < 10; ++seed) {
             uint32_t base = intervals[i], jitter = base / 4;
             assert(repeater_init(&r, "a", base, jitter, start, seed));
-            assert(!repeater_step(&r, start + 59999UL));
-            assert(repeater_step(&r, start + 60000UL) && r.report.key == 4);
+            assert(!repeater_step(&r, (uint32_t)(start + 59999UL)));
+            assert(repeater_step(&r, (uint32_t)(start + 60000UL)) && r.report.key == 4);
             /* Finish character, Enter and Ctrl+Tab. */
             for (unsigned j = 0; j < 5; ++j)
                 assert(repeater_step(&r, r.since + r.delay));
