@@ -114,6 +114,33 @@ static void test_fixed_startup(void) {
     }
 }
 
+static void test_usb_resume_25_minutes(void) {
+    Repeater r;
+    assert(repeater_init(&r, "a", 25UL * 60000UL, 5000UL, 0, 42));
+    repeater_usb_resume(&r, 30000);
+    assert(!repeater_step(&r, 59999));
+    assert(repeater_step(&r, 60000) && r.report.key == 4);
+    for (unsigned j = 0; j < 5; ++j)
+        assert(repeater_step(&r, r.since + r.delay));
+    uint32_t released = r.since, interval = r.delay;
+    assert(interval >= 1495000UL && interval <= 1505000UL);
+    for (uint32_t minute = 1; minute <= 24; ++minute) {
+        uint32_t now = released + minute * 60000UL;
+        repeater_usb_resume(&r, now);
+        assert(r.since == released && r.delay == interval);
+        assert(!repeater_step(&r, now));
+    }
+    assert(!repeater_step(&r, released + interval - 1));
+    assert(repeater_step(&r, released + interval) && r.report.key == 4);
+    /* Interruption mid-entry releases keys and schedules a new full pause. */
+    uint32_t interrupted = released + interval + 1;
+    repeater_usb_resume(&r, interrupted);
+    assert(!r.report.key && !r.report.modifier && !r.pos);
+    assert(r.since == interrupted);
+    assert(r.delay >= 1495000UL && r.delay <= 1505000UL);
+    assert(!repeater_step(&r, interrupted + 60000UL));
+}
+
 static void test_jitter(void) {
     Repeater r;
     assert(repeater_init(&r, "x", 60000, 5000, 0, 123));
@@ -134,6 +161,7 @@ int main(void) {
     test_config();
     test_restart_after_shortcut();
     test_fixed_startup();
+    test_usb_resume_25_minutes();
     test_jitter();
     puts("All repeater tests passed");
     return 0;

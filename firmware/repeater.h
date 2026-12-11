@@ -88,6 +88,21 @@ static inline bool repeater_init(Repeater *r, const char *text,
     return true;
 }
 
+/* A USB interruption is not a processor reboot. Keep a pending pause,
+ * but abort a partially typed sequence and wait a full repeat interval.
+ * Never replay an interrupted entry after just the startup delay.
+ */
+static inline void repeater_usb_resume(Repeater *r, uint32_t now) {
+    if (!r->valid) return;
+    if (r->phase == KEY_DOWN || r->pos != 0) {
+        r->pos = 0;
+        r->phase = WAIT_KEY;
+        r->report = (Key){0, 0};
+        r->since = now;
+        r->delay = cycle_delay(r);
+    }
+}
+
 /* Called only when an interrupt-IN report can be queued. Every press
  * is followed by a neutral report, including identical adjacent keys.
  * Unsigned subtraction handles the 32-bit millisecond clock rollover.

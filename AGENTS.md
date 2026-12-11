@@ -9,4 +9,4 @@
 - Do not claim physical hardware validation without testing a real board.
 - Archive the validated main-branch HEX and checksum as GitHub release assets; PR builds must not publish releases.
 - Each cycle ends with Enter, then Ctrl+Tab, with normal keystroke spacing and a neutral release before the repeat pause.
-- First entry waits a fixed 60 seconds after USB configuration or restart; only subsequent cycles use the configured interval and jitter.
+- First entry waits a fixed 60 seconds after initial USB configuration on processor boot; subsequent cycles use the configured interval and jitter. Preserve pending waits across USB interruptions while powered; abort partial entries and schedule a full repeat pause.
