@@ -23,22 +23,22 @@ static void test_mapping(void) {
 static void test_sequence(uint32_t start) {
     Repeater r;
     assert(repeater_init(&r, "Aa!", 1000, 200, start, 42));
-    const Key expected[] = {{2,4},{0,4},{2,30},{0,40}};
-    uint32_t last_press = 0, last_enter_release = start;
+    const Key expected[] = {{2,4},{0,4},{2,30},{0,40},{1,43}};
+    uint32_t last_press = 0, last_cycle_release = start;
     unsigned presses = 0, releases = 0;
     for (uint32_t elapsed = 0; elapsed < 100000; ++elapsed) {
         uint32_t now = start + elapsed;
         if (!repeater_step(&r, now)) continue;
         if (r.report.key) {
             assert(presses == releases);
-            unsigned idx = presses % 4;
+            unsigned idx = presses % (sizeof expected / sizeof expected[0]);
             assert(r.report.key == expected[idx].key);
             assert(r.report.modifier == expected[idx].modifier);
             if (idx) {
                 assert(now - last_press >= 100 && now - last_press <= 200);
             } else {
-                assert(now - last_enter_release >= 800);
-                assert(now - last_enter_release <= 1200);
+                assert(now - last_cycle_release >= 800);
+                assert(now - last_cycle_release <= 1200);
             }
             last_press = now;
             ++presses;
@@ -47,7 +47,7 @@ static void test_sequence(uint32_t start) {
             assert(!r.report.modifier);
             assert(now - last_press == KEY_HOLD_MS);
             ++releases;
-            if (releases % 4 == 0) last_enter_release = now;
+            if (releases % (sizeof expected / sizeof expected[0]) == 0) last_cycle_release = now;
         }
     }
     assert(presses > 100);
@@ -73,6 +73,22 @@ static void test_config(void) {
     assert(repeater_step(&r, 2001) && r.report.key == 4);
 }
 
+static void test_restart_after_shortcut(void) {
+    Repeater r;
+    assert(repeater_init(&r, "x", 1000, 0, 0, 42));
+    assert(repeater_step(&r, 1000) && r.report.key == 27);
+    assert(repeater_step(&r, 1000 + KEY_HOLD_MS) && !r.report.key);
+    uint32_t now = r.since + r.delay;
+    assert(repeater_step(&r, now) && r.report.key == 40 && !r.report.modifier);
+    assert(repeater_step(&r, now + KEY_HOLD_MS) && !r.report.key);
+    now = r.since + r.delay;
+    assert(repeater_step(&r, now) && r.report.key == 43 && r.report.modifier == 1);
+    assert(repeater_init(&r, "x", 1000, 0, now, 42));
+    assert(!r.report.key && !r.report.modifier);
+    assert(!repeater_step(&r, now + 999));
+    assert(repeater_step(&r, now + 1000) && r.report.key == 27 && !r.report.modifier);
+}
+
 static void test_jitter(void) {
     Repeater r;
     assert(repeater_init(&r, "x", 60000, 5000, 0, 123));
@@ -91,6 +107,7 @@ int main(void) {
     test_sequence(0);
     test_sequence(UINT32_MAX - 500);
     test_config();
+    test_restart_after_shortcut();
     test_jitter();
     puts("All repeater tests passed");
     return 0;
