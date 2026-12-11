@@ -78,7 +78,8 @@ static void test_config(void) {
 static void test_restart_after_shortcut(void) {
     Repeater r;
     assert(repeater_init(&r, "x", 1000, 0, 0, 42));
-    assert(repeater_step(&r, 1000) && r.report.key == 27);
+    assert(!repeater_step(&r, 59999));
+    assert(repeater_step(&r, 60000) && r.report.key == 27);
     assert(repeater_step(&r, 60000 + KEY_HOLD_MS) && !r.report.key);
     uint32_t now = r.since + r.delay;
     assert(repeater_step(&r, now) && r.report.key == 40 && !r.report.modifier);
