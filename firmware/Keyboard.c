@@ -42,16 +42,19 @@ int main(void) {
     for (;;) {
         USB_USBTask();
         if (!configured || USB_DeviceState != DEVICE_STATE_Configured) {
-            active = false;
             continue;
         }
         if (restart || !active) {
-            restart = false;
+            ATOMIC_BLOCK(ATOMIC_RESTORESTATE) { restart = false; }
             uint32_t now = clock_ms();
-            uint32_t seed = ((uint32_t)TCNT1 << 16) ^ now ^ 0x91e10da5UL;
-            repeater_init(&repeater, REPEAT_TEXT, INTERVAL_MINUTES * 60000UL,
-                          JITTER_SECONDS * 1000UL, now, seed);
-            active = true;
+            if (!active) {
+                uint32_t seed = ((uint32_t)TCNT1 << 16) ^ now ^ 0x91e10da5UL;
+                repeater_init(&repeater, REPEAT_TEXT, INTERVAL_MINUTES * 60000UL,
+                              JITTER_SECONDS * 1000UL, now, seed);
+                active = true;
+            } else {
+                repeater_usb_resume(&repeater, now);
+            }
             neutral_pending = true;
         }
         in_poll = true;
