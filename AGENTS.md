@@ -8,3 +8,4 @@
 - Keep the timing and mapping logic host-testable. Run make test and make firmware for changes.
 - Do not claim physical hardware validation without testing a real board.
 - Archive the validated main-branch HEX and checksum as GitHub release assets; PR builds must not publish releases.
+- Each cycle ends with Enter, then Ctrl+Tab, with normal keystroke spacing and a neutral release before the repeat pause.

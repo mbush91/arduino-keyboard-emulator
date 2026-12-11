@@ -1,6 +1,6 @@
 # Keyboard Repeater
 
-Arduino Uno R3 firmware that enumerates as a USB keyboard and periodically types configurable text followed by Enter. No host application or external hardware is required on a genuine Uno R3 with an ATmega16U2 USB interface.
+Arduino Uno R3 firmware that enumerates as a USB keyboard and periodically types configurable text followed by Enter and Ctrl+Tab. No host application or external hardware is required on a genuine Uno R3 with an ATmega16U2 USB interface.
 
 ## Configuration
 
@@ -10,7 +10,7 @@ Edit [firmware/config.h](firmware/config.h) before building:
 - INTERVAL_MINUTES: base pause in whole minutes (1–1440); default 1.
 - JITTER_SECONDS: random adjustment in either direction, in seconds; default 5. Must be smaller than the base interval in seconds.
 
-The first entry starts after a randomized interval from USB configuration. Subsequent pauses begin after Enter is released. Each keystroke (including Enter) is separated by a randomly selected 100–200 ms, with a 15 ms key hold and explicit release. USB scheduling can lengthen actual delays. A USB reset, suspend or reconnect restarts the interval and clears the sequence. Randomness is pseudorandom, seeded from USB setup timing; not cryptographic.
+The first entry starts after a randomized interval from USB configuration. Subsequent pauses begin after Ctrl+Tab is released. Each keystroke (including Enter and Ctrl+Tab) is separated by a randomly selected 100–200 ms, with a 15 ms key hold and explicit release. USB scheduling can lengthen actual delays. A USB reset, suspend or reconnect restarts the interval and clears the sequence. Randomness is pseudorandom, seeded from USB setup timing; not cryptographic.
 
 ## Build (Ubuntu/Linux)
 
@@ -42,7 +42,7 @@ This project runs directly on the ATmega16U2 USB controller, not the ATmega328P 
        sudo dfu-programmer atmega16u2 flash build/keyboard-repeater.hex
        sudo dfu-programmer atmega16u2 reset
 
-4. Unplug and reconnect. Keep the blank editor focused during testing; the board sends input to the active application. Unplug to stop it.
+4. Unplug and reconnect. Use a test editor with harmless tabs; Ctrl+Tab may switch tabs or change focus depending on the application. The board sends input to the active application. Unplug to stop it.
 
 Use on computers you own or have permission to operate. Do not configure passwords, shell commands, or other sensitive/destructive text. Select a US keyboard layout and turn Caps Lock off; other layouts and lock states can change the characters. Avoid running other sketches that actively manipulate the USB interface. This firmware is for personal development and retains LUFA's development-only USB VID/PID; obtain an assigned identifier before distributing a product.
 

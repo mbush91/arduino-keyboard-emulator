@@ -97,7 +97,7 @@ static inline bool repeater_step(Repeater *r, uint32_t now) {
     if (r->phase == KEY_DOWN) {
         r->report = (Key){0, 0};
         r->phase = WAIT_KEY;
-        if (r->pos == r->length) {
+        if (r->pos == r->length + 1u) {
             r->pos = 0;
             r->delay = cycle_delay(r);
         } else {
@@ -105,7 +105,8 @@ static inline bool repeater_step(Repeater *r, uint32_t now) {
             r->delay = r->gap - KEY_HOLD_MS;
         }
     } else {
-        if (r->pos == r->length) r->report = (Key){0, 40};
+        if (r->pos == r->length) r->report = (Key){0, 40}; /* Enter */
+        else if (r->pos == r->length + 1u) r->report = (Key){1, 43}; /* Left Ctrl + Tab */
         else map_ascii(r->text[r->pos], &r->report);
         r->gap = KEY_GAP_MIN_MS +
             next_random(r) % (KEY_GAP_MAX_MS - KEY_GAP_MIN_MS + 1u);
