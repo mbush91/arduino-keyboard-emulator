@@ -20,6 +20,16 @@ The first entry starts after a randomized interval from USB configuration. Subse
 
 The build fetches LUFA release LUFA-170418 and produces build/keyboard-repeater.hex. GitHub Actions also compiles and uploads that HEX as an artifact; the artifact uses the checked-in configuration.
 
+## Download a prebuilt firmware
+
+For a successful main-branch build, download the raw `keyboard-repeater.hex` from [GitHub Releases](https://github.com/mbush91/arduino-keyboard-emulator/releases). Each successful main build publishes a separate release tied to its commit, along with a SHA-256 checksum; these assets do not expire like Actions artifacts. The firmware uses the configuration checked into that commit.
+
+Optionally download `keyboard-repeater.hex.sha256` into the same directory and run:
+
+    sha256sum -c keyboard-repeater.hex.sha256
+
+Use the downloaded HEX in the flashing instructions below instead of `build/keyboard-repeater.hex`. Pull request builds only publish temporary Actions artifacts and cannot publish releases.
+
 ## Flash the Uno R3
 
 This project runs directly on the ATmega16U2 USB controller, not the ATmega328P sketch processor. Arduino IDE Keyboard.h is not supported on the stock Uno R3. Check the marking on the USB controller near the USB-B socket; CH340-based clones are not supported. Back up any custom USB firmware first. The main ATmega328P sketch is not changed, but normal USB serial and sketch uploads will be unavailable until the original USB firmware is restored.
