@@ -2,8 +2,8 @@
 #define REPEATER_CONFIG_H
 
 /* US keyboard layout, printable ASCII, maximum 80 characters. */
-#define REPEAT_TEXT "Hello from Arduino"
-#define INTERVAL_MINUTES 1UL
+#define REPEAT_TEXT "Continue development"
+#define INTERVAL_MINUTES 25UL
 #define JITTER_SECONDS 5UL
 
 #if INTERVAL_MINUTES < 1 || INTERVAL_MINUTES > 1440
