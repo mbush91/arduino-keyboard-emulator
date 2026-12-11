@@ -5,6 +5,7 @@
 #include <stddef.h>
 
 #define MAX_TEXT_LENGTH 80
+#define FIRST_ENTRY_DELAY_MS 60000UL
 #define KEY_HOLD_MS 15u
 #define KEY_GAP_MIN_MS 100u
 #define KEY_GAP_MAX_MS 200u
@@ -82,7 +83,7 @@ static inline bool repeater_init(Repeater *r, const char *text,
     r->jitter_ms = jitter_ms;
     r->rng = seed ? seed : 0x91e10da5UL;
     r->since = now;
-    r->delay = cycle_delay(r);
+    r->delay = FIRST_ENTRY_DELAY_MS;
     r->valid = true;
     return true;
 }

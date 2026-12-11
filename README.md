@@ -10,7 +10,7 @@ Edit [firmware/config.h](firmware/config.h) before building:
 - INTERVAL_MINUTES: base pause in whole minutes (1–1440); default 1.
 - JITTER_SECONDS: random adjustment in either direction, in seconds; default 5. Must be smaller than the base interval in seconds.
 
-The first entry starts after a randomized interval from USB configuration. Subsequent pauses begin after Ctrl+Tab is released. Each keystroke (including Enter and Ctrl+Tab) is separated by a randomly selected 100–200 ms, with a 15 ms key hold and explicit release. USB scheduling can lengthen actual delays. A USB reset, suspend or reconnect restarts the interval and clears the sequence. Randomness is pseudorandom, seeded from USB setup timing; not cryptographic.
+The first entry starts 60 seconds after USB configuration, regardless of the configured interval or jitter. Subsequent pauses use INTERVAL_MINUTES and JITTER_SECONDS and begin after Ctrl+Tab is released. Each keystroke (including Enter and Ctrl+Tab) is separated by a randomly selected 100–200 ms, with a 15 ms key hold and explicit release. USB scheduling can lengthen actual delays. A USB reset, suspend or reconnect restarts the fixed 60-second startup delay and clears the sequence. Randomness is pseudorandom, seeded from USB setup timing; not cryptographic.
 
 ## Build (Ubuntu/Linux)
 
@@ -52,6 +52,6 @@ Return the USB controller to DFU mode and follow [Arduino's official restore gui
 
 ## Tests
 
-Host unit tests cover printable ASCII mapping, press/release sequencing, repeat timing, jitter, invalid configuration, and clock rollover. CI also builds the AVR firmware and checks the application flash budget. Hardware enumeration, actual key timing and DFU recovery must still be verified on a physical board.
+Host unit tests cover printable ASCII mapping, press/release sequencing, fixed startup and repeat timing, jitter, invalid configuration, and clock rollover. CI also builds the AVR firmware and checks the application flash budget. Hardware enumeration, actual key timing and DFU recovery must still be verified on a physical board.
 
 USB implementation uses the [LUFA keyboard demo descriptors and build system](https://github.com/abcminiuser/lufa/tree/LUFA-170418) (Dean Camera, 2017; license retained in the dependency).
